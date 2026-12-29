@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://raw.githubusercontent.com/asura4code/ziwei_chart_public/; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta name="description" content="免費紫微斗數命盤即時排盤（全程瀏覽器本機運算不上傳）、2027 丁未年流年運勢解析、流年四化與專屬水晶搭配建議。" />
+  <meta name="theme-color" content="#faf7f2" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta property="og:site_name" content="星續 Star by Star" />
+  <meta property="og:title" content="星續｜Star by Star ﾟ｡·* ✧˚" />
+  <meta property="og:description" content="免費紫微斗數命盤即時排盤、2027 丁未年流年運勢解析與專屬水晶搭配建議。" />
+  <meta property="og:url" content="https://asura4code.github.io/ziwei_chart_public/" />
+  <meta property="og:image" content="https://asura4code.github.io/ziwei_chart_public/assets/images/og-cover.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="星續 Star by Star" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="星續｜Star by Star ﾟ｡·* ✧˚" />
+  <meta name="twitter:description" content="免費紫微斗數命盤即時排盤、2027 丁未年流年運勢解析與專屬水晶搭配建議。" />
+  <meta name="twitter:image" content="https://asura4code.github.io/ziwei_chart_public/assets/images/og-cover.jpg" />
+
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/images/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png" />
+  <title>星續｜Star by Star ﾟ｡·* ✧˚</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+
+  <script src="assets/js/ziwei-core.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileApiLoad" async defer></script>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <img class="header-logo" src="assets/images/logo.png" alt="星續 Star by Star" width="96" height="82" fetchpriority="high" decoding="async" />
+    <div class="header-title-row">
+      <span class="header-brand">星續</span>
+      <p class="header-subtitle">｜紫微斗數 • 命盤解析 • 水晶療癒</p>
+    </div>
+    <nav class="quick-portals" aria-label="頁面快速傳送門">
+      <button type="button" class="portal-btn" id="portalPlansBtn">
+        <span class="portal-btn-icon" aria-hidden="true">✦</span>
+        <span>方案介紹</span>
+      </button>
+      <button type="button" class="portal-btn" id="portalBookingBtn">
+        <span class="portal-btn-icon" aria-hidden="true">✧</span>
+        <span>預約表單</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 參數配置列（純前端即時排盤，不傳送資料至後端） -->
+  <div class="control-panel" id="controlPanel" role="form" aria-label="生辰排盤表單">
+    <div class="form-group">
+      <label for="solarDate">國曆出生年月日 <span class="field-req" aria-hidden="true">*</span></label>
+      <input type="text" id="solarDate" class="solar-date-input" readonly inputmode="none" placeholder="點擊選擇日期" />
+    </div>
+
+    <div class="form-group">
+      <label for="hourBranch">出生時辰 <span class="field-req" aria-hidden="true">*</span></label>
+      <select id="hourBranch">
+        <option value="0" selected>早子時（00:00 - 00:59）</option>
+        <option value="1">丑時（01:00 - 02:59）</option>
+        <option value="2">寅時（03:00 - 04:59）</option>
+        <option value="3">卯時（05:00 - 06:59）</option>
+        <option value="4">辰時（07:00 - 08:59）</option>
+        <option value="5">巳時（09:00 - 10:59）</option>
+        <option value="6">午時（11:00 - 12:59）</option>
+        <option value="7">未時（13:00 - 14:59）</option>
+        <option value="8">申時（15:00 - 16:59）</option>
+        <option value="9">酉時（17:00 - 18:59）</option>
+        <option value="10">戌時（19:00 - 20:59）</option>
+        <option value="11">亥時（21:00 - 22:59）</option>
+        <option value="12">晚子時（23:00 - 23:59）</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="gender">性別 <span class="field-req" aria-hidden="true">*</span></label>
+      <select id="gender">
+        <option value="F" selected>女</option>
+        <option value="M">男</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="userName">暱稱 <span class="field-opt">選填</span></label>
+      <input type="text" id="userName" maxlength="50" autocomplete="nickname" placeholder="請輸入姓名或稱呼" />
+    </div>
+
+    <button type="button" id="submitChartBtn" class="btn-primary">一鍵排盤</button>
+    <p class="chart-privacy-note">🔒 免費排盤全程於您的瀏覽器本機運算，不會上傳或保存生辰資料；暱稱可自由留白。</p>
+  </div>
+
+  <div id="formErrorNotice" class="form-error-notice" role="alert" style="display: none;"></div>
+  <div id="chartReadyNotice" class="chart-ready-notice" style="display: none;"></div>
+
+  <!-- 4×4 紫微天盤（維持既有結構與中央中堂解析配置） -->
+  <div class="chart-viewport-wrapper" id="chartViewport">
+    <div class="chart-scaler" id="chartScaler">
+      <div class="chart-grid" id="chartGrid">
+        <div class="center-hall" id="centerHall">
+          <div class="center-top-info" id="centerUserInfo">
+            <div class="user-info-row">
+              <span class="user-info-item is-name">
+                <span class="user-info-label">暱稱：</span>
+                <span class="user-info-val" id="hallUserName">未填寫</span>
+              </span>
+              <span class="user-info-item">
+                <span class="user-info-label">西曆生日：</span>
+                <span class="user-info-val" id="hallSolarDate">-</span>
+              </span>
+            </div>
+            <div class="user-info-row">
+              <span class="user-info-item">
+                <span class="user-info-label">性別：</span>
+                <span class="user-info-val" id="hallGender">-</span>
+              </span>
+              <span class="user-info-item">
+                <span class="user-info-label">出生時辰：</span>
+                <span class="user-info-val" id="hallHourBranch">-</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="center-middle-summary">
+            <div class="summary-header" id="centerSummaryTitle">
+              <span>【命宮】本命宮位星曜解析</span>
+            </div>
+            <div class="empty-palace-notice" id="centerEmptyNotice" style="display: none;"></div>
+            <div class="summary-body" id="centerSummaryBody">
+              點選任一宮位，即可在此檢視該宮位的專屬白話解析。
+            </div>
+          </div>
+
+          <div class="center-bottom-hint">
+            提示：點擊任一宮位即可切換專屬命理解析
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2027 丁未年流年運勢解析 -->
+  <section class="fortune-2027-section is-locked" id="fortune2027Section">
+    <div class="fortune-2027-header">
+      <h2><span class="fortune-title-star" aria-hidden="true">✦</span> 2027 丁未年流年運勢解析</h2>
+      <span class="fortune-2027-tag">流年命宮固定落「未宮」‧ 重點提點</span>
+    </div>
+
+    <div class="fortune-2027-gate" id="fortune2027Gate">
+      <button type="button" class="fortune-unlock-btn" id="fortuneUnlockBtn">立即排盤以解鎖專屬流年運勢解析！</button>
+    </div>
+
+    <div class="fortune-2027-content" id="fortune2027Content" hidden>
+      <div class="fortune-subblock">
+        <div class="fortune-subtitle"><span class="fortune-step-num">1</span> 流年命宮運勢（未宮主星）</div>
+        <div class="wei-fortune-box">
+          <div class="wei-combo-title" id="wei2027Title">流年命宮｜載入中...</div>
+          <div class="empty-palace-notice" id="wei2027EmptyNotice" style="display: none; margin-bottom: 10px;"></div>
+          <div class="fortune-body-text" id="wei2027Body">排盤後將自動為您解析 2027 丁未年整體流年氣場...</div>
+          <div class="fortune-tease-hint">
+            想了解這股能量在你命盤中的具體應驗時間點，以及如何搭配本命盤一起判讀，歡迎預約完整一對一解析。
+          </div>
+        </div>
+      </div>
+
+      <div class="fortune-subblock">
+        <div class="fortune-subtitle"><span class="fortune-step-num">2</span> 流年四化落宮解析</div>
+        <div class="sihua-2027-grid" id="sihua2027Grid"></div>
+      </div>
+
+      <div class="fortune-subblock">
+        <div class="fortune-subtitle"><span class="fortune-step-num">3</span> 專屬開運水晶推薦</div>
+        <div class="crystal-2027-card">
+          <div class="crystal-2027-head">
+            <span class="crystal-2027-name" id="crystal2027Name">專屬水晶搭配</span>
+            <span class="crystal-2027-tag" id="crystal2027Tag">年度能量陪伴</span>
+          </div>
+          <div class="crystal-2027-desc" id="crystal2027Desc">排盤後將為您推薦最適合 2027 丁未年的專屬水晶能量組合。</div>
+          <div class="crystal-2027-care">✦ 日常保養小提醒：天然水晶建議避開高溫熱水、溫泉與化學清潔劑，日常佩戴後以柔軟乾布輕拭即可。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-cta-card">
+      <div class="bottom-cta-title">把 2027 年過成喜歡的樣子 ✨</div>
+      <div class="bottom-cta-sub">
+        免費排盤像是你的「人生地圖」，而一對一諮詢將結合本命盤、十年大運與流年四化，陪你看懂方向，提前掌握年度節奏。
+      </div>
+    </div>
+  </section>
+
+  <!-- 方案介紹圖片動態輪播區塊（無圖片或載入失敗時自動隱藏） -->
+  <section class="plans-section is-hidden" id="plansSection" aria-label="諮詢方案介紹">
+    <div class="plans-header">
+      <h2><span class="fortune-title-star" aria-hidden="true">✦</span> 諮詢方案介紹</h2>
+      <span class="plans-swipe-hint">點擊放大・左右滑動 →</span>
+    </div>
+
+    <div class="plans-carousel-wrap">
+      <button type="button" class="plans-nav-btn plans-nav-prev" id="plansPrevBtn" aria-label="上一張方案圖片">‹</button>
+      <div class="plans-track" id="plansTrack" role="region" aria-roledescription="carousel" aria-label="方案介紹圖片輪播"></div>
+      <button type="button" class="plans-nav-btn plans-nav-next" id="plansNextBtn" aria-label="下一張方案圖片">›</button>
+    </div>
+
+    <div class="plans-controls" id="plansControls">
+      <div class="plans-dots" id="plansDots" role="tablist" aria-label="選擇方案圖片"></div>
+      <span class="plans-counter" id="plansCounter" aria-live="polite">1 / 1</span>
+    </div>
+  </section>
+
+  <!-- 預約 2027 流年專屬諮詢表單區塊 -->
+  <section class="booking-section" id="bookingSection" aria-labelledby="bookingSectionTitle">
+    <div class="booking-header">
+      <h2 id="bookingSectionTitle"><span class="fortune-title-star" aria-hidden="true">✦</span> 預約 2027 流年專屬諮詢</h2>
+      <p class="booking-intro">請填寫下方表單預約，完成後請私訊 星續 IG ，我們會盡快幫你安排喔 ✨</p>
+    </div>
+
+    <form id="bookingForm" class="booking-form" novalidate>
+      <!-- 一、基本排盤與聯繫資訊 -->
+      <fieldset class="booking-fieldset">
+        <legend class="booking-legend"><span class="fortune-step-num">1</span> 基本排盤與聯繫資訊</legend>
+
+        <div class="booking-grid-2">
+          <div class="form-group">
+            <label for="bookingName">怎麼稱呼你？ <span class="field-req" aria-hidden="true">*</span></label>
+            <input type="text" id="bookingName" name="bookingName" maxlength="50" autocomplete="nickname" placeholder="暱稱或英文名都可以" required />
+          </div>
+
+          <div class="form-group">
+            <label for="bookingIg">你的 IG 帳號 <span class="field-req" aria-hidden="true">*</span></label>
+            <input type="text" id="bookingIg" name="bookingIg" maxlength="120" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="例如 your_ig" required />
+            <span class="booking-helper">可輸入帳號（如 your_ig）或貼上個人主頁連結，系統會自動整理格式</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="booking-field-label">生理性別 <span class="field-req" aria-hidden="true">*</span></span>
+          <div class="choice-group choice-group-inline" role="radiogroup" aria-label="生理性別">
+            <label class="choice-chip">
+              <input type="radio" name="bookingGender" value="女" required />
+              <span>女</span>
+            </label>
+            <label class="choice-chip">
+              <input type="radio" name="bookingGender" value="男" />
+              <span>男</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="booking-grid-2">
+          <div class="form-group">
+            <label for="bookingBirthDate">出生年月日 <span class="field-req" aria-hidden="true">*</span></label>
+            <input type="text" id="bookingBirthDate" name="bookingBirthDate" class="solar-date-input" readonly inputmode="none" placeholder="點擊選擇日期" required />
+            <span class="booking-helper">請填寫國曆日期</span>
+          </div>
+
+          <div class="form-group">
+            <label for="bookingBirthHour">出生時間 <span class="field-req" aria-hidden="true">*</span></label>
+            <select id="bookingBirthHour" name="bookingBirthHour" required>
+              <option value="">請選擇出生時辰</option>
+              <option value="早子時（00:00 - 00:59）">早子時（00:00 - 00:59）</option>
+              <option value="丑時（01:00 - 02:59）">丑時（01:00 - 02:59）</option>
+              <option value="寅時（03:00 - 04:59）">寅時（03:00 - 04:59）</option>
+              <option value="卯時（05:00 - 06:59）">卯時（05:00 - 06:59）</option>
+              <option value="辰時（07:00 - 08:59）">辰時（07:00 - 08:59）</option>
+              <option value="巳時（09:00 - 10:59）">巳時（09:00 - 10:59）</option>
+              <option value="午時（11:00 - 12:59）">午時（11:00 - 12:59）</option>
+              <option value="未時（13:00 - 14:59）">未時（13:00 - 14:59）</option>
+              <option value="申時（15:00 - 16:59）">申時（15:00 - 16:59）</option>
+              <option value="酉時（17:00 - 18:59）">酉時（17:00 - 18:59）</option>
+              <option value="戌時（19:00 - 20:59）">戌時（19:00 - 20:59）</option>
+              <option value="亥時（21:00 - 22:59）">亥時（21:00 - 22:59）</option>
+              <option value="晚子時（23:00 - 23:59）">晚子時（23:00 - 23:59）</option>
+              <option value="不確定出生時間（可於 IG 討論定盤）">不確定出生時間（可於 IG 討論定盤）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="booking-field-label">出生地 <span class="field-req" aria-hidden="true">*</span></span>
+          <div class="choice-group choice-group-inline" role="radiogroup" aria-label="出生地">
+            <label class="choice-chip">
+              <input type="radio" name="bookingBirthPlace" value="台灣" checked required />
+              <span>台灣</span>
+            </label>
+            <label class="choice-chip">
+              <input type="radio" name="bookingBirthPlace" value="其他國家" />
+              <span>其他國家</span>
+            </label>
+          </div>
+          <div class="booking-conditional-field is-hidden" id="bookingOtherCountryWrap">
+            <label for="bookingOtherCountry" class="sr-only">其他國家／城市</label>
+            <input type="text" id="bookingOtherCountry" name="bookingOtherCountry" maxlength="80" placeholder="請填寫出生國家／城市（例如：日本東京）" />
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- 二、選擇方案與諮詢重點 -->
+      <fieldset class="booking-fieldset">
+        <legend class="booking-legend"><span class="fortune-step-num">2</span> 選擇方案與諮詢重點</legend>
+
+        <div class="form-group">
+          <span class="booking-field-label">想預約的方案 <span class="field-req" aria-hidden="true">*</span></span>
+          <div class="choice-group choice-group-stack" role="radiogroup" aria-label="想預約的方案">
+            <label class="choice-card">
+              <input type="radio" name="bookingPlan" value="方案一｜2027 流年重點指引（30 分鐘 / NT$888）" data-max-topics="1" data-topic-scope="plan1" required />
+              <span class="choice-card-text"><span class="plan-option-name">方案一｜2027 流年重點指引</span><span class="plan-option-meta">（30 分鐘 / NT$888）</span></span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="bookingPlan" value="方案二｜命盤全解析 × 2027 流年（60 分鐘 / 早鳥優惠 NT$1,680）" data-max-topics="3" />
+              <span class="choice-card-text"><span class="plan-option-name">方案二｜命盤全解析 × 2027 流年</span><span class="plan-option-meta">（60 分鐘 / 早鳥優惠 NT$1,680）</span></span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="bookingPlan" value="方案三｜2027 年專屬開運 ＋ 客製水晶（80 分鐘 / 早鳥優惠 NT$2,680）" data-max-topics="3" />
+              <span class="choice-card-text"><span class="plan-option-name">方案三｜2027 年專屬開運 ＋ 客製水晶</span><span class="plan-option-meta">（80 分鐘 / 早鳥優惠 NT$2,680）</span></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="booking-label-row">
+            <span class="booking-field-label">這次最想優先釐清的方向？ <span class="field-req" aria-hidden="true">*</span></span>
+            <span class="booking-topics-status" id="bookingTopicsStatus">請先選擇上方預約方案</span>
+          </div>
+          <span class="booking-helper">方案一限於「職涯／感情／財運」三擇 1 項；方案二／方案三可於全部方向最多選 3 項</span>
+          <div class="booking-topics-notice is-hidden" id="bookingTopicsNotice" role="status" aria-live="polite"></div>
+
+          <div class="choice-group choice-group-topics" id="bookingTopicsGroup">
+            <label class="choice-chip"><input type="checkbox" name="bookingTopics" value="職涯發展&amp;轉職時機" /><span>職涯發展&amp;轉職時機</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTopics" value="感情關係&amp;婚姻規劃" /><span>感情關係&amp;婚姻規劃</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTopics" value="財運規劃&amp;正偏財走向" /><span>財運規劃&amp;正偏財走向</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTopics" value="創業機會&amp;副業評估" /><span>創業機會&amp;副業評估</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTopics" value="自我探索&amp;天賦優勢" /><span>自我探索&amp;天賦優勢</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTopics" value="人際合作&amp;貴人運勢" /><span>人際合作&amp;貴人運勢</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTopics" value="買房搬遷&amp;環境變動" /><span>買房搬遷&amp;環境變動</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTopics" value="健康保養&amp;身心節奏" /><span>健康保養&amp;身心節奏</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTopics" value="學業進修&amp;考運評估" /><span>學業進修&amp;考運評估</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTopics" value="家庭關係&amp;相處課題" /><span>家庭關係&amp;相處課題</span></label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="bookingNotes" class="booking-label-stack-opt">
+            <span>想先跟我分享的 1–2 個小問題或現況</span>
+            <span class="field-opt">選填</span>
+          </label>
+          <textarea id="bookingNotes" name="bookingNotes" rows="3" maxlength="1000" placeholder="寫得越具體，諮詢時就能越快切入你最在意的重點喔！"></textarea>
+        </div>
+
+        <div class="form-group">
+          <span class="booking-field-label">方便諮詢的時段 <span class="field-opt">選填</span></span>
+          <div class="choice-group choice-group-inline">
+            <label class="choice-chip"><input type="checkbox" name="bookingTimeSlots" value="平日晚上" /><span>平日晚上</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTimeSlots" value="假日白天" /><span>假日白天</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTimeSlots" value="假日晚上" /><span>假日晚上</span></label>
+            <label class="choice-chip"><input type="checkbox" name="bookingTimeSlots" value="其他（可於 IG 討論）" /><span>其他（可於 IG 討論）</span></label>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- 三、預約前小確認 -->
+      <fieldset class="booking-fieldset">
+        <legend class="booking-legend"><span class="fortune-step-num">3</span> 預約前小確認</legend>
+
+        <div class="form-group">
+          <span class="booking-field-label">勾選確認 <span class="field-req" aria-hidden="true">*</span></span>
+          <div class="choice-group choice-group-stack">
+            <label class="choice-confirm">
+              <input type="checkbox" id="bookingConfirmDisclaimer" name="bookingConfirmDisclaimer" required />
+              <span>我了解本次諮詢為協助釐清方向與自我探索，不涉及醫療診斷或投資建議。</span>
+            </label>
+            <label class="choice-confirm">
+              <input type="checkbox" id="bookingConfirmBirthTime" name="bookingConfirmBirthTime" required />
+              <span>我已確認上方提供的出生時間無誤。</span>
+            </label>
+            <label class="choice-confirm">
+              <input type="checkbox" id="bookingConfirmPrivacy" name="bookingConfirmPrivacy" required />
+              <span>我已詳閱並同意<button type="button" class="text-link-btn" data-open-privacy>《資料用途、隱私權說明、免責聲明與通訊交易須知》</button>（含線上諮詢／客製水晶手鍊之 7 日鑑賞期例外告知）；若為代他人預約已取得當事人同意，且本人已滿 18 歲（或已獲法定代理人同意）。</span>
+            </label>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- 隱藏蜜罐欄位（防止自動化機器人送出） -->
+      <div class="hp-trap-field" aria-hidden="true">
+        <label for="_hp_field">請勿填寫此欄位</label>
+        <input type="text" id="_hp_field" name="_hp_field" tabindex="-1" autocomplete="off" value="" />
+      </div>
+
+      <!-- Cloudflare Turnstile 安全驗證（置於「送出預約資料」按鈕前） -->
+      <div class="booking-turnstile-wrap" id="bookingTurnstileWrap">
+        <div id="turnstileWidget"></div>
+        <div id="turnstileHint" class="turnstile-hint" style="display: none;"></div>
+        <button type="button" id="turnstileRetryBtn" class="text-link-btn turnstile-retry-btn is-hidden">重新載入安全驗證</button>
+      </div>
+
+      <div id="bookingErrorNotice" class="form-error-notice booking-error-notice" role="alert" style="display: none;"></div>
+
+      <button type="submit" id="bookingSubmitBtn" class="btn-primary booking-submit-btn">送出預約資料</button>
+
+      <div class="consent-inline-note">
+        預約資料僅用於本次諮詢安排與聯繫｜<button type="button" class="text-link-btn" data-open-privacy>查看完整條款與通訊交易須知</button>
+      </div>
+    </form>
+
+    <!-- 送出成功完成畫面 -->
+    <div id="bookingSuccessCard" class="booking-success-card is-hidden" role="status" aria-live="polite">
+      <div class="booking-success-badge">
+        <img class="booking-success-logo" src="assets/images/logo.png" alt="星續 Star by Star" width="96" height="82" loading="lazy" decoding="async" />
+      </div>
+      <h3 class="booking-success-title">收到你的預約資料囉 ✨</h3>
+      <p class="booking-success-desc">
+        表單已送出!<br />
+        <span class="booking-success-star" aria-hidden="true">✦</span><br />
+        <strong>請私訊星續IG</strong><br />
+        <strong>並提供以下預約序號</strong><br />
+        我們會盡快安排喔!
+      </p>
+
+      <button type="button" class="booking-serial-box" id="bookingSerialBox" aria-label="點擊複製預約序號">
+        <span class="booking-serial-label">預約序號</span>
+        <strong class="booking-serial-code" id="bookingSerialDisplay">-------</strong>
+        <span class="booking-serial-tap-hint">點擊序號即可複製</span>
+      </button>
+
+      <div class="booking-success-actions">
+        <button type="button" class="btn-primary" id="copyBookingMsgBtn">複製預約序號</button>
+        <a class="booking-ig-btn" href="https://ig.me/m/starbystar.2026" target="_blank" rel="noopener noreferrer">前往 IG 私訊星續</a>
+      </div>
+
+      <button type="button" class="text-link-btn booking-reset-btn" id="bookingResetBtn">填寫另一筆預約</button>
+    </div>
+  </section>
+
+  <footer class="privacy-footer" aria-label="資料用途與隱私權說明">
+    <p>© 2026 星續 Star by Star｜命理分析與水晶推薦僅供個人自我覺察與生活風格參考，不構成醫療、心理諮商、法律或投資建議。</p>
+    <div class="privacy-footer-links">
+      <button type="button" class="text-link-btn" data-open-privacy>查看完整《資料用途、隱私權說明、免責聲明與通訊交易須知》</button>
+    </div>
+  </footer>
+</div>
+
+<!-- 國曆出生日期滾輪選擇器（原生 scroll-snap，避免手機背景跟隨捲動） -->
+<div class="date-picker-backdrop" id="datePickerBackdrop" aria-hidden="true">
+  <div class="date-picker-sheet" role="dialog" aria-modal="true" aria-labelledby="datePickerTitle">
+    <div class="date-picker-header">
+      <button type="button" class="date-picker-action date-picker-cancel" id="datePickerCancelBtn">取消</button>
+      <span class="date-picker-title" id="datePickerTitle">選擇國曆出生日期</span>
+      <button type="button" class="date-picker-action date-picker-confirm" id="datePickerConfirmBtn">確定</button>
+    </div>
+    <div class="date-picker-wheels">
+      <div class="date-picker-highlight" aria-hidden="true"></div>
+      <div class="date-picker-fade-top" aria-hidden="true"></div>
+      <div class="date-picker-fade-bottom" aria-hidden="true"></div>
+      <div class="date-picker-col" id="dpColYear" role="listbox" aria-label="出生年份"></div>
+      <div class="date-picker-col" id="dpColMonth" role="listbox" aria-label="出生月份"></div>
+      <div class="date-picker-col" id="dpColDay" role="listbox" aria-label="出生日期"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 完整隱私權告知、免責聲明與通訊交易須知彈窗 -->
+<div class="privacy-modal-backdrop" id="privacyModalBackdrop" aria-hidden="true">
+  <div class="privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
+    <div class="privacy-modal-header">
+      <h2 id="privacyModalTitle">《星續｜資料用途、隱私權說明、免責聲明與通訊交易須知》</h2>
+      <button type="button" class="modal-close-btn" id="privacyModalCloseBtn" aria-label="關閉視窗">&times;</button>
+    </div>
+
+    <div class="privacy-modal-body">
+      <p>歡迎使用「星續｜紫微斗數命盤解析與流年諮詢預約」線上服務（以下稱「本服務」）。為保障您的個人資料與消費權益，謹依中華民國《個人資料保護法》第 8 條、第 3 條及《消費者保護法》相關規定，向您明確告知下列事項：</p>
+
+      <h3>1. 服務提供者名稱與聯絡窗口</h3>
+      <ul>
+        <li><strong>服務提供者</strong>：星續 Star by Star</li>
+        <li><strong>官方 Instagram</strong>：<a href="https://ig.me/m/starbystar.2026" target="_blank" rel="noopener noreferrer">@starbystar.2026</a></li>
+        <li><strong>聯絡 Email</strong>：<a href="mailto:starbystar.tw@gmail.com">starbystar.tw@gmail.com</a></li>
+      </ul>
+
+      <h3>2. 蒐集之特定目的</h3>
+      <ul>
+        <li><strong>免費排盤功能完全於您的瀏覽器本機端運算</strong>，不會將您於上方參數配置列輸入之內容傳送或儲存至任何伺服器或試算表。</li>
+        <li>當您主動填寫並送出「<strong>預約 2027 流年專屬諮詢</strong>」表單時，所蒐集資料僅用於核對 IG 私訊與預約序號、安排一對一諮詢時段、進行事前命盤核對與方案服務（含方案三客製水晶搭配與寄送溝通）（法定特定目的參考：090 消費者、客戶管理與服務；148 網路購物及其他電子商務服務，如進行服務品質分析僅以完全去識別化之統計數據為之）。</li>
+      </ul>
+
+      <h3>3. 實際蒐集之個人資料類別</h3>
+      <ul>
+        <li><strong>基本排盤與聯繫資訊（網站表單）</strong>：稱呼／暱稱（必填）、Instagram 帳號（必填）、生理性別（必填）、國曆出生年月日（必填）、出生時間（必填）、出生地及選擇「其他國家」時填寫之國家／城市（必填）。</li>
+        <li><strong>選擇方案與諮詢重點（網站表單）</strong>：想預約的方案（必填）、最想優先釐清的方向（必填）、想先分享的問題或現況（選填）、方便諮詢的時段（選填）。</li>
+        <li><strong>預約確認與系統衍生資料</strong>：預約前確認勾選紀錄（含隱私權與通訊交易須知同意版本紀錄，必填）、系統產生之 7 碼預約序號及伺服器寫入時間（台灣時間）。</li>
+        <li><strong>本網站線上預約表單</strong>不蒐集身分證字號、聯絡電話、住址、Email 或金融付款資訊；惟後續於官方 Instagram 確認預約匯款或寄送方案三實體客製水晶手鍊時，將另行依必要範圍蒐集對帳用帳號後五碼及收件資訊（收件人姓名、聯絡電話、超商門市或收件地址），僅供對帳、寄送與售後聯繫之用。</li>
+      </ul>
+
+      <h3>4. 個人資料利用之期間、地區、對象、方式與安全維護</h3>
+      <ul>
+        <li><strong>利用期間</strong>：自您送出預約表單起算 <strong>2 年</strong>，或至特定目的消失、您主動請求刪除之日止（以較早屆至者為準）。</li>
+        <li><strong>利用地區</strong>：中華民國（台灣）及本服務所採用之雲端基礎設施伺服器所在地（含美國及其他 Google、Cloudflare 營運區域之跨境傳輸）。</li>
+        <li><strong>利用對象與方式</strong>：預約表單透過 <strong>Google Apps Script</strong> 安全傳輸並儲存於專用之 <strong>Google 試算表</strong>（獨立「預約紀錄」工作表），僅供星續 Star by Star 於上述特定目的範圍內管理與聯繫使用，絕不販售、出租或提供予無關第三方；預約表單送出過程並採用 <strong>Cloudflare Turnstile</strong> 人機驗證以防範惡意濫用，該驗證依 Cloudflare 隱私權政策辦理。</li>
+        <li><strong>安全維護與外洩應變</strong>：本服務已採取試算表存取權限控管、帳號兩步驟驗證、傳輸加密與人機驗證等合理安全維護措施；若不幸發生個資外洩事故，將於查明事實後依《個資法》第 12 條儘速以官方 Instagram 或您提供之聯繫方式通知並採取補救措施。</li>
+      </ul>
+
+      <h3>5. 當事人權利與申請方式（個資法第 3 條）</h3>
+      <p>您隨時可透過官方 Instagram（@starbystar.2026）或聯絡 Email（<a href="mailto:starbystar.tw@gmail.com">starbystar.tw@gmail.com</a>）行使以下權利：查詢或請求閱覽、請求製給複製本、請求補充或更正、請求停止蒐集／處理或利用，以及請求刪除。我們將於確認您的查詢條件（如預約序號、Instagram 帳號、出生日期）後 <strong>7 個工作日內</strong>完成處理並回覆通知。</p>
+
+      <h3>6. 自由選擇提供個資、代填授權與未成年人同意</h3>
+      <ul>
+        <li><strong>問題／現況分享與方便諮詢時段為自由選填</strong>：不填寫仍可完成預約，我們將於 IG 私訊時與您進一步確認細節。</li>
+        <li><strong>預約表單中標示「*」之欄位與「預約前小確認」皆為必填</strong>：若未提供或未完成必要勾選，系統將無法受理預約申請。</li>
+        <li><strong>代填授權與年齡聲明</strong>：若您代親友輸入資料或預約，請務必事先取得當事人明確授權同意；本服務之付費預約僅限年滿 18 歲之完全行為能力人，未滿 18 歲者須經法定代理人閱讀並同意後方得預約。</li>
+      </ul>
+
+      <h3>7. 命理分析與水晶推薦免責聲明</h3>
+      <p>本服務所提供之紫微斗數命盤推演、流年運勢文字與天然水晶搭配建議，<strong>僅供個人自我覺察、生活靈感探索與心靈陪伴參考</strong>，屬文化與生活風格交流範疇，<strong>不構成任何醫療診斷、治療建議、心理諮商、法律意見或金融投資建議</strong>。提及之水晶能量與陪伴意象亦不具任何醫療效能宣稱；若您有身心健康、情緒困擾、財務或法律需求，請務必尋求合格專業醫師、諮商心理師或相關專業人士協助。除法律另有強制規定或可歸責於本服務之故意或重大過失外，本服務對於因不可抗力、第三方雲端服務中斷，或您依本服務參考資訊自行作成之生活／職涯／財務決策結果，不負損害賠償責任。</p>
+
+      <h3>8. 付費諮詢、客製商品與通訊交易須知（消保法告知）</h3>
+      <ul>
+        <li><strong>預約成立與付款方式</strong>：送出表單僅為預約申請，須透過官方 Instagram（@starbystar.2026）確認諮詢時段並完成匯款後，始正式成立預約。付款方式、實體商品寄送方式與運費（如有）將於 IG 私訊確認時一併告知。</li>
+        <li><strong>改期與取消退費規則</strong>：
+          <ul>
+            <li>諮詢前 <strong>6 小時以上</strong>私訊告知，可免費改期一次（請於 30 日內重新約定時段）。</li>
+            <li>若於匯款後、開始事前排盤前取消，全額退費（跨行轉帳手續費由申請方負擔）；若於諮詢前 <strong>6 小時內</strong>臨時取消或無故未出席，因已保留專屬時段並完成事前排盤作業，恕不退還該次諮詢費用（如遇不可抗力突發狀況，得於 24 小時內提供證明協商一次改期）。</li>
+          </ul>
+        </li>
+        <li><strong>7 日猶豫期合理例外情事事前告知</strong>：依中華民國《消費者保護法》第 19 條及《通訊交易解除權合理例外情事適用準則》第 2 條規定：
+          <ul>
+            <li>本服務之線上語音諮詢及專屬文字版命盤報告，屬「非以有形媒介提供之數位內容或一經提供即為完成之線上服務」，經您事先同意提供並完成服務後，<strong>不適用 7 日猶豫期（鑑賞期）</strong>。</li>
+            <li>方案三之專屬能量水晶手鍊係依您的個人命盤與手圍量身設計製作，屬「依消費者要求所為之客製化給付」，確認設計並開始製作後，<strong>除商品本身具明顯瑕疵或寄錯商品外，不適用 7 日無條件退換貨</strong>。</li>
+          </ul>
+        </li>
+        <li><strong>天然水晶特性與售後</strong>：天然水晶與淡水珍珠皆具自然冰裂、棉絮、礦缺與色澤紋理差異，非屬瑕疵；若收貨 7 日內發現寄錯、損壞或配件瑕疵，請於開箱時保留照片並私訊 IG，我們將免費協助更換或修補。</li>
+        <li><strong>諮詢錄音使用界線</strong>：諮詢過程歡迎自行錄音供個人回顧，惟錄音與文字報告僅限個人私人使用，未經事前書面同意不得公開散布、轉載或作商業用途。</li>
+      </ul>
+    </div>
+
+    <div class="privacy-modal-footer">
+      <button type="button" class="btn-primary" id="privacyModalConfirmBtn">我已瞭解</button>
+    </div>
+  </div>
+</div>
+
+<!-- 方案圖片放大檢視燈箱（支援左右滑動切換與右上角關閉） -->
+<div class="plans-lightbox" id="plansLightbox" role="dialog" aria-modal="true" aria-label="方案圖片放大檢視" aria-hidden="true">
+  <button type="button" class="plans-lightbox-close" id="plansLightboxCloseBtn" aria-label="離開放大檢視">&times;</button>
+  <button type="button" class="plans-lightbox-nav plans-lightbox-prev" id="plansLightboxPrevBtn" aria-label="上一張方案圖片">‹</button>
+  <div class="plans-lightbox-track" id="plansLightboxTrack" role="region" aria-roledescription="carousel" aria-label="方案圖片放大檢視輪播"></div>
+  <button type="button" class="plans-lightbox-nav plans-lightbox-next" id="plansLightboxNextBtn" aria-label="下一張方案圖片">›</button>
+  <div class="plans-lightbox-footer" id="plansLightboxFooter">
+    <div class="plans-lightbox-dots" id="plansLightboxDots" role="tablist" aria-label="切換放大檢視圖片"></div>
+    <span class="plans-lightbox-counter" id="plansLightboxCounter" aria-live="polite">1 / 1</span>
+  </div>
+</div>
+
+<button type="button" id="backToChartBtn" class="floating-back-btn" aria-label="回到命盤">回到<br>命盤</button>
+<div id="copyToast" class="copy-toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>
