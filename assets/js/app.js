@@ -81,6 +81,8 @@
   let lastChartAppliedScale = 0;
   let hasUserChartInteraction = false;
   let hasSubmittedChart = false;
+  let hasClickedFortuneUnlock = false;
+  let manualChartSubmitCount = 0;
 
   let isSubmittingBooking = false;
   let lastBookingSubmitAt = 0;
@@ -92,6 +94,23 @@
     birthDate: false,
     birthHour: false
   };
+
+  function trackEvent(eventName, options) {
+    try {
+      if (window.StarAnalytics && typeof window.StarAnalytics.track === "function") {
+        window.StarAnalytics.track(eventName, options || {});
+      }
+    } catch (e) {}
+  }
+
+  function getBookingPlanCode(planValue) {
+    const val = String(planValue || "").trim();
+    if (!val) return "none";
+    if (val.indexOf("方案一") === 0) return "plan1";
+    if (val.indexOf("方案二") === 0) return "plan2";
+    if (val.indexOf("方案三") === 0) return "plan3";
+    return "other";
+  }
 
   function isTurnstileConfigured() {
     return (
@@ -771,16 +790,36 @@
   }
 
   async function generateChart(isManual) {
+    let reportChartClick = null;
+    if (isManual) {
+      manualChartSubmitCount += 1;
+      const submitSeq = manualChartSubmitCount;
+      const fromUnlock = hasClickedFortuneUnlock ? 1 : 0;
+      reportChartClick = (resultCode, submittedFlag) => {
+        trackEvent("click_submit_chart", {
+          hasSubmittedChart: submittedFlag,
+          detail: resultCode,
+          meta: `from_unlock_cta=${fromUnlock};submit_count=${submitSeq}`
+        });
+      };
+    }
+
     const solarDateEl = document.getElementById("solarDate");
     const sDateVal = solarDateEl ? solarDateEl.value.trim() : "";
 
     if (!sDateVal) {
-      if (isManual) showFormError("請先選擇國曆出生年月日。");
+      if (isManual) {
+        if (reportChartClick) reportChartClick("validation_empty_date", hasSubmittedChart);
+        showFormError("請先選擇國曆出生年月日。");
+      }
       return;
     }
 
     if (!window.ZiWeiCore.parseSolarDate(sDateVal)) {
-      if (isManual) showFormError("出生日期格式不正確（請選擇 1900–2099 年間的有效日期）。");
+      if (isManual) {
+        if (reportChartClick) reportChartClick("validation_invalid_date", hasSubmittedChart);
+        showFormError("出生日期格式不正確（請選擇 1900–2099 年間的有效日期）。");
+      }
       return;
     }
 
@@ -791,6 +830,7 @@
     const loaded = await ensureDatabasesLoaded();
     if (!loaded) {
       if (isManual) {
+        if (reportChartClick) reportChartClick("db_load_error", hasSubmittedChart);
         showFormError("命盤解析資料暫時無法載入，請重新整理頁面後再試。");
       }
       return;
@@ -808,7 +848,10 @@
       });
     } catch (err) {
       console.error("[ZiWei] 排盤運算失敗：", err);
-      if (isManual) showFormError("排盤運算發生異常，請確認日期後再試。");
+      if (isManual) {
+        if (reportChartClick) reportChartClick("calc_error", hasSubmittedChart);
+        showFormError("排盤運算發生異常，請確認日期後再試。");
+      }
       return;
     }
 
@@ -818,6 +861,9 @@
       unlockAnnualFortune();
     }
     renderChart(chart);
+    if (isManual && reportChartClick) {
+      reportChartClick("success", true);
+    }
 
     if (!isManual) {
       return;
@@ -1147,6 +1193,12 @@
 
     const safeStartIdx = Math.max(0, Math.min(images.length - 1, startIndex || 0));
     lightboxActiveIdx = safeStartIdx;
+
+    trackEvent("open_plans_lightbox", {
+      hasSubmittedChart: hasSubmittedChart,
+      detail: `slide_${safeStartIdx + 1}`,
+      meta: `total=${images.length}`
+    });
 
     lockBodyScroll();
 
@@ -1484,44 +1536,65 @@
       ? document.getElementById("_hp_field").value
       : "";
 
+    const planCode = getBookingPlanCode(bookingPlan);
+    const reportBookingError = (reason, extraMeta) => {
+      const metaParts = [`plan=${planCode}`];
+      if (extraMeta) metaParts.push(extraMeta);
+      trackEvent("booking_submit_error", {
+        hasSubmittedChart: hasSubmittedChart,
+        detail: reason,
+        meta: metaParts.join(";")
+      });
+    };
+
     if (!bookingName) {
+      reportBookingError("missing_name");
       failBookingValidation("請填寫「怎麼稱呼你？」。", bookingNameEl);
       return;
     }
     if (!normalizedIg) {
+      reportBookingError("missing_ig");
       failBookingValidation("請填寫完整的 IG 帳號，方便我們核對你的私訊。", bookingIgEl);
       return;
     }
     if (!IG_ACCOUNT_PATTERN.test(normalizedIg)) {
+      reportBookingError("invalid_ig");
       failBookingValidation("IG 帳號格式不正確（請填 1–30 位英數字、小數點或底線，不含空白）。", bookingIgEl);
       return;
     }
     if (!bookingGender) {
+      reportBookingError("missing_gender");
       failBookingValidation("請選擇生理性別。", document.querySelector('input[name="bookingGender"]'));
       return;
     }
     if (!window.ZiWeiCore.parseSolarDate(bookingBirthDate)) {
+      reportBookingError("invalid_birth_date");
       failBookingValidation("請選擇有效的國曆出生年月日（1900–2099）。", bookingBirthDateEl);
       return;
     }
     if (!bookingBirthHour) {
+      reportBookingError("missing_birth_hour");
       failBookingValidation("請選擇出生時間。", bookingBirthHourEl);
       return;
     }
     if (!bookingBirthPlace) {
+      reportBookingError("missing_birth_place");
       failBookingValidation("請選擇出生地。", document.querySelector('input[name="bookingBirthPlace"]'));
       return;
     }
     if (bookingBirthPlace === "其他國家" && !bookingOtherCountry) {
+      reportBookingError("missing_other_country");
       failBookingValidation("選擇「其他國家」時，請填寫國家／城市。", bookingOtherCountryEl);
       return;
     }
     if (!bookingPlan || maxTopics === 0) {
+      reportBookingError("missing_plan");
       failBookingValidation("請先選擇想預約的方案。", document.querySelector('input[name="bookingPlan"]'));
       return;
     }
     const plan1Only = isPlan1Restricted();
     if (bookingTopics.length === 0) {
+      reportBookingError("missing_topics");
       failBookingValidation(
         plan1Only
           ? "方案一請從「職涯／感情／財運」中擇 1 項優先釐清的方向喔！"
@@ -1533,6 +1606,7 @@
       return;
     }
     if (plan1Only && bookingTopics.some((t) => PLAN1_ALLOWED_TOPICS.indexOf(t) === -1)) {
+      reportBookingError("plan1_invalid_topic");
       failBookingValidation(
         "方案一僅限從「職涯／感情／財運」中三擇一，請重新選擇喔！",
         document.getElementById("bookingTopicsGroup")
@@ -1540,6 +1614,7 @@
       return;
     }
     if (bookingTopics.length > maxTopics) {
+      reportBookingError("topics_exceed_limit");
       failBookingValidation(
         plan1Only
           ? "方案一僅限從「職涯／感情／財運」中三擇一喔！"
@@ -1551,6 +1626,10 @@
       return;
     }
     if (!confirmDisclaimer || !confirmBirthTime || !confirmPrivacy) {
+      const confirmStep = !confirmDisclaimer
+        ? "disclaimer"
+        : (!confirmBirthTime ? "birth_time" : "privacy");
+      reportBookingError("missing_confirm", `step=${confirmStep}`);
       const firstUnchecked = !confirmDisclaimer
         ? confirmDisclaimerEl
         : (!confirmBirthTime ? confirmBirthTimeEl : confirmPrivacyEl);
@@ -1560,12 +1639,18 @@
 
     // 本機 file:// 預覽模式：略過 Turnstile 與 GAS 寫入，直接展示完成畫面
     if (isLocalPreviewMode()) {
+      trackEvent("booking_submit_success", {
+        hasSubmittedChart: hasSubmittedChart,
+        detail: planCode,
+        meta: `topics_count=${bookingTopics.length};has_notes=${bookingNotes ? 1 : 0};preview=1`
+      });
       showBookingSuccess(generateLocalBookingSerial());
       return;
     }
 
     const nowMs = Date.now();
     if (lastBookingSubmitAt > 0 && nowMs - lastBookingSubmitAt < BOOKING_COOLDOWN_MS) {
+      reportBookingError("client_cooldown");
       const waitSec = Math.ceil((BOOKING_COOLDOWN_MS - (nowMs - lastBookingSubmitAt)) / 1000);
       showBookingError(`操作太頻繁，請稍候 ${waitSec} 秒後再送出喔！`);
       return;
@@ -1573,6 +1658,7 @@
 
     const cfToken = getTurnstileToken();
     if (!cfToken) {
+      reportBookingError("turnstile_missing");
       failBookingValidation("請先完成上方安全驗證再送出預約喔！", document.getElementById("bookingTurnstileWrap"));
       return;
     }
@@ -1638,23 +1724,40 @@
       }
 
       if (result && result.status === "success" && result.bookingCode) {
+        trackEvent("booking_submit_success", {
+          hasSubmittedChart: hasSubmittedChart,
+          detail: planCode,
+          meta: `topics_count=${bookingTopics.length};has_notes=${bookingNotes ? 1 : 0};preview=0`
+        });
         showBookingSuccess(result.bookingCode);
         return;
       }
 
       const errorCode = result && typeof result.code === "string" ? result.code : "";
       if (errorCode === "RATE_LIMITED") {
+        reportBookingError("gas_rate_limited");
         showBookingError("目前送出請求較頻繁，請稍候 1 分鐘後再試，或直接私訊星續 IG 喔！");
       } else if (errorCode === "TURNSTILE_FAILED") {
+        reportBookingError("gas_turnstile_failed");
         showBookingError("安全驗證未通過或已過期，請重新完成上方驗證後再送出一次！");
       } else if (errorCode === "BUSY") {
+        reportBookingError("gas_busy");
         showBookingError("系統目前忙碌中，請稍候幾秒後再送出一次喔！");
       } else if (errorCode === "VALIDATION_ERROR") {
+        reportBookingError("gas_validation_error");
         showBookingError("部分欄位格式不符合要求，請檢查所有必填欄位後再試！");
       } else {
+        reportBookingError("gas_unknown_error");
         showBookingError("預約送出未能完成，請確認欄位與安全驗證後再試，或直接私訊星續 IG 喔！");
       }
     } catch (err) {
+      if (err && err.name === "AbortError") {
+        reportBookingError("network_timeout");
+      } else if (err && /^HTTP \d+/.test(err.message || "")) {
+        reportBookingError("network_http_error");
+      } else {
+        reportBookingError("network_error");
+      }
       console.error("[Booking] 送出失敗：", err);
       showBookingError("送出時發生暫時性連線異常，請稍後再試或直接私訊星續 IG 喔！");
     } finally {
@@ -1743,8 +1846,12 @@
 
     formEl.addEventListener("submit", handleBookingSubmit);
 
-    const copyBookingSerial = () => {
+    const copyBookingSerial = (triggerSource) => {
       if (!lastBookingCode) return;
+      trackEvent("click_copy_serial", {
+        hasSubmittedChart: hasSubmittedChart,
+        detail: triggerSource || "copy_btn"
+      });
       const msg = `我的序號是 ${lastBookingCode}`;
       copyTextWithFallback(msg)
         .then(() => {
@@ -1764,10 +1871,20 @@
 
     const serialBox = document.getElementById("bookingSerialBox");
     if (copyBtn) {
-      copyBtn.addEventListener("click", copyBookingSerial);
+      copyBtn.addEventListener("click", () => copyBookingSerial("copy_btn"));
     }
     if (serialBox) {
-      serialBox.addEventListener("click", copyBookingSerial);
+      serialBox.addEventListener("click", () => copyBookingSerial("serial_box"));
+    }
+    const gotoIgBtn = document.getElementById("bookingGotoIgBtn");
+    if (gotoIgBtn) {
+      gotoIgBtn.addEventListener("click", () => {
+        trackEvent("click_goto_ig", {
+          hasSubmittedChart: hasSubmittedChart,
+          detail: "booking_success_card",
+          useBeacon: true
+        });
+      });
     }
 
     if (resetBtn) {
@@ -1875,6 +1992,10 @@
 
   function scrollToChart() {
     if (Date.now() - lastMultiTouchTime < 450) return;
+    trackEvent("click_back_to_chart", {
+      hasSubmittedChart: hasSubmittedChart,
+      detail: "floating_back_btn"
+    });
     const chartEl = document.getElementById("chartViewport");
     if (chartEl) {
       smoothScrollToElement(chartEl, 12, 720);
@@ -2331,6 +2452,10 @@
     if (portalPlansBtn) {
       portalPlansBtn.addEventListener("click", async () => {
         if (Date.now() - lastMultiTouchTime < 450) return;
+        trackEvent("click_portal_plans", {
+          hasSubmittedChart: hasSubmittedChart,
+          detail: "header_portal"
+        });
         const plansEl = document.getElementById("plansSection");
         if (!plansEl) return;
         if (plansEl.classList.contains("is-hidden") && plansLoadPromise) {
@@ -2346,6 +2471,10 @@
     if (portalBookingBtn) {
       portalBookingBtn.addEventListener("click", () => {
         if (Date.now() - lastMultiTouchTime < 450) return;
+        trackEvent("click_portal_booking", {
+          hasSubmittedChart: hasSubmittedChart,
+          detail: "header_portal"
+        });
         const bookingEl = document.getElementById("bookingSection");
         if (bookingEl) {
           smoothScrollToElement(bookingEl, 14, 700);
@@ -2357,6 +2486,11 @@
     if (fortuneUnlockBtn) {
       fortuneUnlockBtn.addEventListener("click", () => {
         if (Date.now() - lastMultiTouchTime < 450) return;
+        hasClickedFortuneUnlock = true;
+        trackEvent("click_fortune_unlock", {
+          hasSubmittedChart: hasSubmittedChart,
+          detail: "fortune_gate"
+        });
         const controlPanelEl = document.getElementById("controlPanel");
         if (controlPanelEl) {
           smoothScrollToElement(controlPanelEl, 14, 700);
@@ -2497,6 +2631,9 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    if (window.StarAnalytics && typeof window.StarAnalytics.init === "function") {
+      window.StarAnalytics.init({ endpoint: GAS_WEBAPP_URL });
+    }
     initDatePicker();
     initPlansCarousel();
     initPlansLightbox();
