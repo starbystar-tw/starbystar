@@ -674,19 +674,29 @@
     summaryBodyEl.textContent = resolved.text;
   }
 
-  function inspectPalace(targetBranchIdx) {
+  function inspectPalace(targetBranchIdx, userTriggerSource) {
     if (!currentChartData) return;
+    const targetCard = document.getElementById(`palace-${targetBranchIdx}`);
+    const wasAlreadySelected = Boolean(targetCard && targetCard.classList.contains("active-selected"));
+
     document.querySelectorAll(".palace-card").forEach((c) => {
       c.classList.remove("active-selected");
     });
 
-    const targetCard = document.getElementById(`palace-${targetBranchIdx}`);
     if (targetCard) {
       targetCard.classList.add("active-selected");
     }
 
     const pCurrent = currentChartData.palaces[targetBranchIdx];
     renderPalaceCenterSummary(pCurrent.name);
+
+    if (userTriggerSource && !wasAlreadySelected && pCurrent && pCurrent.name) {
+      trackEvent("click_palace_card", {
+        hasSubmittedChart: hasSubmittedChart,
+        detail: pCurrent.name,
+        meta: `via=${userTriggerSource}`
+      });
+    }
   }
 
   function unlockAnnualFortune() {
@@ -1889,6 +1899,10 @@
 
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
+        trackEvent("click_booking_reset", {
+          hasSubmittedChart: hasSubmittedChart,
+          detail: "booking_success_card"
+        });
         const successEl = document.getElementById("bookingSuccessCard");
         formEl.reset();
         bookingDirty.name = false;
@@ -2042,9 +2056,16 @@
     window.addEventListener("scroll", updateFloatingBackButton, { passive: true });
   }
 
-  function openPrivacyModal() {
+  function openPrivacyModal(triggerSource) {
     const backdrop = document.getElementById("privacyModalBackdrop");
     if (!backdrop || privacyModalIsOpen) return;
+    const sourceTag = typeof triggerSource === "string" && triggerSource.trim()
+      ? triggerSource.trim()
+      : "unknown";
+    trackEvent("click_open_privacy", {
+      hasSubmittedChart: hasSubmittedChart,
+      detail: sourceTag
+    });
     lastFocusedBeforeModal = document.activeElement;
     lockBodyScroll();
 
@@ -2423,10 +2444,11 @@
     const chartGrid = document.getElementById("chartGrid");
     if (chartGrid) {
       chartGrid.addEventListener("click", (ev) => {
+        if (Date.now() - lastMultiTouchTime < 450) return;
         const card = ev.target && ev.target.closest ? ev.target.closest(".palace-card") : null;
         if (!card || !chartGrid.contains(card)) return;
         const idx = parseInt(card.dataset.branchIdx, 10);
-        if (!isNaN(idx)) inspectPalace(idx);
+        if (!isNaN(idx)) inspectPalace(idx, "click");
       });
       chartGrid.addEventListener("keydown", (ev) => {
         if (ev.key !== "Enter" && ev.key !== " ") return;
@@ -2434,7 +2456,7 @@
         if (!card || !chartGrid.contains(card)) return;
         ev.preventDefault();
         const idx = parseInt(card.dataset.branchIdx, 10);
-        if (!isNaN(idx)) inspectPalace(idx);
+        if (!isNaN(idx)) inspectPalace(idx, "keyboard");
       });
     }
 
@@ -2499,8 +2521,22 @@
     }
 
     document.querySelectorAll("[data-open-privacy]").forEach((el) => {
-      el.addEventListener("click", openPrivacyModal);
+      el.addEventListener("click", () => {
+        const sourceTag = el.getAttribute("data-open-privacy") || "unknown";
+        openPrivacyModal(sourceTag);
+      });
     });
+
+    const privacyIgLink = document.getElementById("privacyIgLink");
+    if (privacyIgLink) {
+      privacyIgLink.addEventListener("click", () => {
+        trackEvent("click_privacy_ig", {
+          hasSubmittedChart: hasSubmittedChart,
+          detail: "privacy_modal",
+          useBeacon: true
+        });
+      });
+    }
 
     const closeBtn = document.getElementById("privacyModalCloseBtn");
     const confirmBtn = document.getElementById("privacyModalConfirmBtn");

@@ -7,24 +7,38 @@
     click_portal_booking: "點擊：預約表單",
     click_fortune_unlock: "點擊：立即排盤解鎖",
     click_submit_chart: "點擊：一鍵排盤",
+    click_palace_card: "點擊：命盤宮位",
     click_back_to_chart: "點擊：回到命盤",
     open_plans_lightbox: "放大方案圖片",
     booking_submit_error: "預約送出失敗",
     booking_submit_success: "預約送出成功",
     click_copy_serial: "點擊：複製預約序號",
-    click_goto_ig: "點擊：前往 IG 私訊"
+    click_goto_ig: "點擊：前往 IG 私訊",
+    click_booking_reset: "點擊：填寫另一筆預約",
+    click_open_privacy: "點擊：隱私權條款",
+    click_privacy_ig: "點擊：條款內 IG 連結"
+  };
+
+  const HIGH_PRIORITY_EVENTS = {
+    booking_submit_error: true,
+    booking_submit_success: true,
+    click_copy_serial: true,
+    click_goto_ig: true,
+    click_booking_reset: true
   };
 
   const STORAGE_KEYS = {
     sid: "starbystar_anon_sid",
     seq: "starbystar_anon_seq",
     seen: "starbystar_anon_seen",
+    palaces: "starbystar_anon_palaces",
     start: "starbystar_anon_start",
     src: "starbystar_anon_src"
   };
 
   const DEBOUNCE_WINDOW_MS = 350;
-  const SESSION_EVENT_CAP = 30;
+  const LOW_PRIORITY_EVENT_CAP = 35;
+  const SESSION_EVENT_CAP = 40;
   const MAX_DEBUG_LOG_ENTRIES = 60;
   const BOT_UA_PATTERN = /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|whatsapp|headless/i;
 
@@ -185,6 +199,29 @@
       storageSet(STORAGE_KEYS.seen, JSON.stringify(seenList));
     }
     return isFirst;
+  }
+
+  function getTrackedPalacesList() {
+    const raw = storageGet(STORAGE_KEYS.palaces);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function hasTrackedPalaceInSession(palaceName) {
+    return getTrackedPalacesList().indexOf(palaceName) !== -1;
+  }
+
+  function markTrackedPalaceInSession(palaceName) {
+    const list = getTrackedPalacesList();
+    if (list.indexOf(palaceName) === -1) {
+      list.push(palaceName);
+      storageSet(STORAGE_KEYS.palaces, JSON.stringify(list));
+    }
   }
 
   function detectDeviceType() {
@@ -567,6 +604,18 @@
       const meta = sanitizeText(opts.meta, 120);
       const hasSubmittedChart = Boolean(opts.hasSubmittedChart);
 
+      // 每個工作階段內，同一個命盤宮位只記錄 1 次，避免重複點擊耗盡配額
+      if (eventName === "click_palace_card") {
+        if (!detail || hasTrackedPalaceInSession(detail)) {
+          if (debugMode && detail) {
+            try {
+              console.debug("[StarAnalytics][dedup-palace]", detail);
+            } catch (e) {}
+          }
+          return false;
+        }
+      }
+
       const now = Date.now();
       const debounceKey = `${eventName}|${detail}`;
       if (debounceKey === lastEventKey && now - lastEventTs < DEBOUNCE_WINDOW_MS) {
@@ -576,7 +625,9 @@
       lastEventTs = now;
 
       const currentCount = getCurrentSeqCount();
-      if (currentCount >= SESSION_EVENT_CAP) {
+      const isHighPriority = Boolean(HIGH_PRIORITY_EVENTS[eventName]);
+      const effectiveCap = isHighPriority ? SESSION_EVENT_CAP : LOW_PRIORITY_EVENT_CAP;
+      if (currentCount >= effectiveCap) {
         const cappedPayload = {
           action: "track",
           sessionId: sanitizeText(sessionId, 32),
@@ -598,6 +649,9 @@
 
       const seq = getNextSeq();
       const isFirst = checkAndMarkFirstEvent(eventName);
+      if (eventName === "click_palace_card") {
+        markTrackedPalaceInSession(detail);
+      }
       const payload = {
         action: "track",
         sessionId: sanitizeText(sessionId, 32),
